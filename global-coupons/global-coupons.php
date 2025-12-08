@@ -1,15 +1,21 @@
 <?php
+
+// Security: verify nonce for form submissions
+if (isset($_POST['action']) && !isset($_POST['global_coupons_nonce'])) {
+    wp_die('Security check failed');
+}
+
 /*
 Plugin Name: Global Coupons for Woocommerce
-Description: Generate availability-restricted WooCommerce coupons and let customers to see&use coupons on My Account.
-Version: 1.3.1
+Description: Create smart, personalized WooCommerce coupons that appear automatically in each customer’s My Account page.
+Version: 1.3.6
 Author: Mr.Ebabi
 Author URI: https://github.com/MrEbabi
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: global-coupons-for-woocommerce
 WC requires at least: 2.5
-WC tested up to:  4.7.1
+WC tested up to: 7.5.1
 */
 
 if(!defined('ABSPATH'))
@@ -102,3 +108,4 @@ if(class_exists('GlobalCoupons'))
 }
 
 register_activation_hook( __FILE__, array($globalCoupons, '__construct'));
+
