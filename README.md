@@ -1,89 +1,26 @@
-# Woocommerce Global Coupons Plugin
+# Global Coupons for WooCommerce
 
-Generate availability-restricted WooCommerce coupons and let customers to see&use coupons on My Account.
+Show personal coupons in WooCommerce **My Account → Coupons**. Customers can see what they need to qualify, track their progress, and apply an available coupon to their cart.
 
-General structure: Global Coupons - Coupon Operations - Preview - Reports - Settings
+![Personal coupon cards in WooCommerce My Account](screenshots/screenshot-1.png)
 
-Current restrictions: First Order, Required Number of Orders, Required Amount of Orders, Special For You, Required Number of Reviews, Activate Date Interval, Years of Membership
+## Installation
 
-Usage: 
+1. In WordPress, go to **Plugins → Add New** and search for **Global Coupons for WooCommerce**, or [download the 1.5.0 ZIP](https://downloads.wordpress.org/plugin/global-coupons-for-woocommerce.1.5.0.zip) and use **Upload Plugin**.
+2. Install and activate the plugin with WooCommerce active.
+3. Open **Global Coupons** in the WordPress admin. Choose a campaign, enter the coupon code and discount, and save.
 
-- Download the current version from release folder and upload it to wp-content/plugins using FTP or using Admin Panel -> Plugins -> Add New -> Upload Plugin, then extract there. 
+Version **1.5.0** requires WordPress **5.8**, PHP **7.4**, and WooCommerce **6.2** or later. The release was tested with WordPress **7.1.5** and WooCommerce **11.3.0**.
 
-or
+## Features
 
-- Download: https://wordpress.org/plugins/global-coupons-for-woocommerce/ 
+- Create offers in one editor with editable first-order, repeat-purchase, and lifetime-spend templates.
+- Set one customer rule per offer based on first order, order count, lifetime spend, approved product reviews, membership length, a date range, or selected email addresses.
+- Show coupon cards with eligibility, progress, and cart validation. WooCommerce checks customer rules even when shoppers type a coupon code directly.
+- Keep existing My Account tabs and supported legacy coupon rules. Customize labels and card colors, and review coupon usage in paginated reports compatible with High-Performance Order Storage (HPOS).
 
-or
+See the [coupon editor](screenshots/screenshot-2.png) and [campaign templates](screenshots/screenshot-3.png).
 
-- Wordpress Admin Panel -> Plugins -> Add New -> Search -> "Global Coupons for Woocommerce" -> Install -> Activate
+## Source and support
 
-
-You may also check the old versions from: https://wordpress.org/plugins/global-coupons-for-woocommerce/advanced/
-
------
-
-Version 1.0.0:
-
-- Security maintenance: Securing inputs and outputs, providing unique function names, checking permissions and using nonces.
-- Plugin is reviewed by the WordPress Plugin Review Team and now published on Wordpress Plugins.
-
-Version 1.0.1:
-
-- Requirements: To install and activate the Global Coupons for Woocommerce, first you need to install and activate the WooCommerce plugin.
-- README and Requirements are updated.
-
-Version 1.1.0:
-
-- List the global coupons and count the activate coupons for users.
-- Show the orders which any global coupons are used in by listing with the relevant coupon code.
-
-Version 1.1.1 and 1.1.2:
-
-- Small bug fixes.
-- README and Description is updated for more detail.
-
-Version 1.1.3:
-
-- Despite any used global coupon cannot be used again by same user, it shows Active. This bug is solved now.
-
-Version 1.2.0:
-
-- Admin Settings section is added to provide translation/customization of strings in user-side.
-- Small bug fixes.
-- Responsive problem of coupon table in my account is solved.
-- Table background color and text color of table header can be changed from settings now.
-
-Version 1.2.1:
-
-- If no Global Coupons are defined, then show a notification in Global Coupons page (admin-side), Preview page (admin-side) and My Account - Coupons page (user-side).
-- Small bug fixes.
-
-Version 1.2.2:
-- Setting field for translating the "No Global Coupons Found" string text.
-- My Account tabs issue about translation is solved and settings fields are added for tab names.
-- Currency symbol is added to relevant global coupon conditions.
-
-Version 1.2.3:
-- New Feature: "You Have" part for showing the current situation of users depending on the condition of the global coupon.
-- Relevant setting fields for You Have part.
-- New Status: "Used".
-- New translation setting fields for active, deactive and used statuses of global coupons.
-- No Coupons Found message showing bug is fixed.
-- Available Date Interval feature activeness bug is fixed.
-
-Version 1.3.0
-- New Restriction: “Required Years of Membership” for global coupons.
-- Relevant setting fields for Years Of Membership restriction.
-- Additional CSS.
-
-Version 1.3.1
-- Update the Woocommerce version.
-- Update the Wordpress version.
------
-
-To-Do: 
-- Live Preview Link *
-- New Restriction: Birthday **
-- Responsive CSS corrections for Settings page. *
-- Combine Restrictions ***
+The [plugin source](global-coupons/) mirrors the WordPress.org SVN `tags/1.5.0` release. See the [plugin readme](global-coupons/README.txt) for the changelog and FAQ. For help, visit the [WordPress.org support forum](https://wordpress.org/support/plugin/global-coupons-for-woocommerce/).

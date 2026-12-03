@@ -1,237 +1,116 @@
 <?php
+defined('ABSPATH') || exit;
 
-function global_coupons_default_settings()
+function global_coupons_defaults()
 {
-    if (get_option('global_coupons')) {
-        return;
-    }
-
-    add_option('global_coupons', array(
-        'coupon_code' => 'Coupon Code',
-        'coupon_type' => 'Coupon Type',
-        'coupon_amount' => 'Coupon Amount',
-        'coupon_restriction' => 'Comment/Condition',
-        'coupon_status' => 'Status',
-        'coupon_apply' => 'Apply Coupon',
-        'fixed_cart' => 'Fixed Cart Discount',
-        'percentage' => 'Percentage Cart Discount',
-        'active' => 'Active',
-        'inactive' => 'Inactive',
-        'used' => 'Used',
-        'empty_cart' => 'Empty Cart',
-        'th_text' => 'white',
-        'th_bg' => '#4CAF50',
-        'first_order' => 'Discount For First Order',
-        'number_of_orders' => 'Required number of orders',
-        'amount_of_orders' => 'Total amount of orders',
-        'special_for_you' => 'Special Discount For You',
-        'number_of_reviews' => 'Required number of reviews',
-        'date_interval' => 'Available Between',
-        'years_of_membership' => 'Required years of membership',
-        'no_coupons_found' => 'No Global Coupons Found',
-        'you_have' => 'You Have',
-        'currently_orders' => 'Number of Orders',
-        'currently_reviews' => 'Number of Reviews',
-        'currently_amount' => 'Amount of Orders',
-        'currently_years' => 'Years of Membership',
-    ));
+    return array(
+        'coupon_code' => __('Coupon code', 'global-coupons-for-woocommerce'),
+        'coupon_type' => __('Coupon type', 'global-coupons-for-woocommerce'),
+        'coupon_amount' => __('Discount', 'global-coupons-for-woocommerce'),
+        'coupon_restriction' => __('Requirements', 'global-coupons-for-woocommerce'),
+        'coupon_status' => __('Status', 'global-coupons-for-woocommerce'),
+        'coupon_apply' => __('Apply coupon', 'global-coupons-for-woocommerce'),
+        'fixed_cart' => __('Fixed cart discount', 'global-coupons-for-woocommerce'),
+        'percentage' => __('Percentage discount', 'global-coupons-for-woocommerce'),
+        'active' => __('Available', 'global-coupons-for-woocommerce'),
+        'inactive' => __('Not yet available', 'global-coupons-for-woocommerce'),
+        'used' => __('Used', 'global-coupons-for-woocommerce'),
+        'empty_cart' => __('Add products to your cart first.', 'global-coupons-for-woocommerce'),
+        'th_text' => '#ffffff', 'th_bg' => '#245c47',
+        'first_order' => __('For your first order', 'global-coupons-for-woocommerce'),
+        'number_of_orders' => __('Orders required', 'global-coupons-for-woocommerce'),
+        'amount_of_orders' => __('Lifetime spend required', 'global-coupons-for-woocommerce'),
+        'special_for_you' => __('Just for you', 'global-coupons-for-woocommerce'),
+        'number_of_reviews' => __('Approved product reviews required', 'global-coupons-for-woocommerce'),
+        'date_interval' => __('Available between', 'global-coupons-for-woocommerce'),
+        'years_of_membership' => __('Years of membership required', 'global-coupons-for-woocommerce'),
+        'no_coupons_found' => __('No personal coupons yet. Check back soon.', 'global-coupons-for-woocommerce'),
+        'you_have' => __('Your progress', 'global-coupons-for-woocommerce'),
+        'currently_orders' => __('Orders', 'global-coupons-for-woocommerce'),
+        'currently_reviews' => __('Product reviews', 'global-coupons-for-woocommerce'),
+        'currently_amount' => __('Lifetime spend', 'global-coupons-for-woocommerce'),
+        'currently_years' => __('Membership years', 'global-coupons-for-woocommerce'),
+    );
 }
 
-function global_coupons_menu_tab_names()
+function global_coupons_label($key)
 {
-    if (get_option('global_coupons_menu')) {
-        return;
+    $options = get_option('global_coupons', array());
+    $defaults = global_coupons_defaults();
+    $legacy = array(
+        'coupon_code' => 'Coupon Code', 'coupon_type' => 'Coupon Type',
+        'coupon_amount' => 'Coupon Amount', 'coupon_restriction' => 'Comment/Condition',
+        'coupon_status' => 'Status', 'coupon_apply' => 'Apply Coupon',
+        'fixed_cart' => 'Fixed Cart Discount', 'percentage' => 'Percentage Cart Discount',
+        'active' => 'Active', 'inactive' => 'Inactive', 'used' => 'Used', 'empty_cart' => 'Empty Cart',
+        'first_order' => 'Discount For First Order', 'number_of_orders' => 'Required number of orders',
+        'amount_of_orders' => 'Total amount of orders', 'special_for_you' => 'Special Discount For You',
+        'number_of_reviews' => 'Required number of reviews', 'date_interval' => 'Available Between',
+        'years_of_membership' => 'Required years of membership', 'no_coupons_found' => 'No Global Coupons Found',
+        'you_have' => 'You Have', 'currently_orders' => 'Number of Orders',
+        'currently_reviews' => 'Number of Reviews', 'currently_amount' => 'Amount of Orders',
+        'currently_years' => 'Years of Membership',
+    );
+    if (isset($options[$key]) && is_scalar($options[$key]) && (!isset($legacy[$key]) || $options[$key] !== $legacy[$key])) {
+        return (string)$options[$key];
     }
+    return $defaults[$key] ?? '';
+}
 
-    add_option('global_coupons_menu', array(
-        'dashboard_1' => __('Dashboard', 'woocommerce'),
-        'coupons_2' => __('Coupons', 'woocommerce'),
-        'orders_3' => __('Orders', 'woocommerce'),
-        'address_4' => __('Addresses', 'woocommerce'),
-        'account_5' => __('Account Details', 'woocommerce'),
-        'logout_6' => __('Logout', 'woocommerce'),
-    ));
+function global_coupons_sanitize_settings($input)
+{
+    $output = array();
+    foreach (global_coupons_defaults() as $key => $default) {
+        $value = is_array($input) && isset($input[$key]) && is_scalar($input[$key]) ? (string)$input[$key] : '';
+        if (!in_array($key, array('th_bg', 'th_text'), true) && $value === $default) {
+            continue;
+        }
+        $output[$key] = in_array($key, array('th_bg', 'th_text'), true)
+            ? (sanitize_hex_color($value) ?: $default) : sanitize_text_field($value);
+    }
+    return $output;
 }
 
 function global_coupons_get_all_global_coupons()
 {
-    return get_posts(array(
-        's' => 'GC',
-        'posts_per_page' => -1,
-        'orderby' => 'title',
-        'order' => 'asc',
-        'post_type' => 'shop_coupon',
-        'post_status' => 'publish',
-    ));
-}
-
-function global_coupons_count_all_global_coupons()
-{
-    return count(global_coupons_get_all_global_coupons());
-}
-
-function global_coupons_get_all_categories()
-{
-    return get_terms(array(
-        'taxonomy' => 'product_cat',
-        'hide_empty' => false,
-        'orderby' => 'name',
-        'order' => 'ASC',
-    ));
-}
-
-function global_coupons_get_all_products()
-{
-    return wc_get_products(array(
-        'limit' => -1,
-        'status' => 'publish',
-        'orderby' => 'title',
-        'order' => 'ASC',
-    ));
-}
-
-function global_coupons_get_number_of_orders()
-{
-    return wc_get_customer_order_count(get_current_user_id());
-}
-
-function global_coupons_get_number_of_reviews()
-{
-    return count(get_comments(array('user_id' => get_current_user_id())));
-}
-
-function global_coupons_get_amount_of_orders()
-{
-    $orders = wc_get_orders(array(
-        'customer_id' => get_current_user_id(),
-        'status' => array('wc-processing', 'wc-completed'),
-        'limit' => -1,
-    ));
-
-    $total = 0;
-
-    foreach ($orders as $order) {
-        $total += floatval($order->get_total());
-    }
-
-    return $total;
-}
-
-function global_coupons_get_all_users()
-{
-    return get_users(array('fields' => array('ID', 'user_email')));
-}
-
-function global_coupons_get_all_orders()
-{
-    return wc_get_orders(array(
-        'limit' => -1,
-        'status' => array('completed', 'pending', 'processing'),
-    ));
-}
-
-function global_coupons_get_all_active($coupon)
-{
-    $count = 0;
-    $allowed = isset($coupon->customer_email) ? (array)$coupon->customer_email : array();
-
-    foreach (global_coupons_get_all_users() as $user) {
-        if (in_array($user->user_email, $allowed, true)) {
-            $count++;
+    $coupons = array();
+    $ids = get_posts(array('post_type' => 'shop_coupon', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+    foreach ($ids as $id) {
+        $coupon = new WC_Coupon($id);
+        if (global_coupons_is_global($coupon)) {
+            $coupons[] = $coupon;
         }
     }
-
-    return $count;
+    return $coupons;
 }
 
-function global_coupons_get_all_used($coupon)
+function global_coupons_get_number_of_reviews($user_id = null)
 {
-    $count = 0;
-
-    foreach (global_coupons_get_all_orders() as $order) {
-        $coupons = $order->get_used_coupons();
-        if (empty($coupons)) {
-            continue;
-        }
-
-        $first = strtoupper($coupons[0]);
-        $title = strtoupper($coupon->post_title);
-
-        if ($order->get_discount_total() > 0 && $first === $title) {
-            $count++;
-        }
-    }
-
-    return $count;
+    $user_id = $user_id === null ? get_current_user_id() : absint($user_id);
+    return $user_id ? (int)get_comments(array('user_id' => $user_id, 'post_type' => 'product', 'status' => 'approve', 'type' => 'review', 'count' => true)) : 0;
 }
 
 function global_coupons_get_customer_used($coupon)
 {
-    $orders = wc_get_orders(array(
-        'customer_id' => get_current_user_id(),
-        'limit' => -1,
-    ));
-
-    foreach ($orders as $order) {
-        $coupons = $order->get_used_coupons();
-        if (empty($coupons)) {
-            continue;
-        }
-
-        if (
-            $order->get_discount_total() > 0 &&
-            strtoupper($coupons[0]) === strtoupper($coupon->post_title)
-        ) {
-            return true;
-        }
+    $user = wp_get_current_user();
+    if (!$user->ID || !$coupon->get_usage_limit_per_user()) {
+        return false;
     }
-
-    return false;
+    $used = array_map('strtolower', array_map('strval', $coupon->get_used_by()));
+    return count(array_keys($used, strtolower((string)$user->ID), true))
+        + count(array_keys($used, strtolower($user->user_email), true)) >= $coupon->get_usage_limit_per_user();
 }
 
-function global_coupons_check_email_inputs($input)
+function global_coupons_rule_summary($coupon)
 {
-    $emails = array_map('trim', explode(',', $input));
-
-    foreach ($emails as $email) {
-        if (!is_email($email)) {
-            return false;
-        }
+    $rule = global_coupons_rule($coupon);
+    $types = global_coupons_rule_types();
+    $label = $types[$rule['type']] ?? __('Not configured', 'global-coupons-for-woocommerce');
+    if ($rule['type'] === 'emails') {
+        return $label . ': ' . count((array)($rule['emails'] ?? array()));
     }
-
-    return true;
+    if ($rule['type'] === 'dates') {
+        return $label . ': ' . ($rule['start'] ?? '') . ' – ' . ($rule['end'] ?? '');
+    }
+    return $label . (isset($rule['value']) ? ': ' . $rule['value'] : '');
 }
-
-function global_coupons_check_date_inputs($input)
-{
-    if (strlen($input) !== 21) {
-        return false;
-    }
-
-    $parts = explode('-', $input);
-    if (count($parts) !== 2) {
-        return false;
-    }
-
-    $start = explode('.', $parts[0]);
-    $end = explode('.', $parts[1]);
-
-    if (count($start) !== 3 || count($end) !== 3) {
-        return false;
-    }
-
-    list($sd, $sm, $sy) = $start;
-    list($ed, $em, $ey) = $end;
-
-    if (!checkdate(intval($sm), intval($sd), intval($sy))) {
-        return false;
-    }
-
-    if (!checkdate(intval($em), intval($ed), intval($ey))) {
-        return false;
-    }
-
-    return true;
-}
-
-?>

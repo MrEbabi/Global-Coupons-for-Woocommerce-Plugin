@@ -1,204 +1,140 @@
 <?php
+defined('ABSPATH') || exit;
+
+// Handle requests before templates output headers; never mutate coupons while rendering.
+function global_coupons_apply_request()
+{
+    if (!isset($_POST['gc_apply'])) {
+        return;
+    }
+    $nonce = isset($_POST['gc_nonce']) && is_string($_POST['gc_nonce']) ? sanitize_text_field(wp_unslash($_POST['gc_nonce'])) : '';
+    if (!is_user_logged_in() || !wp_verify_nonce($nonce, 'gc_apply') || !WC()->cart) {
+        wc_add_notice(__('The coupon request expired. Refresh the page and try again.', 'global-coupons-for-woocommerce'), 'error');
+        return;
+    }
+    $id = isset($_POST['gc_apply']) && is_string($_POST['gc_apply'])
+        ? filter_var(wp_unslash($_POST['gc_apply']), FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)))
+        : false;
+    $id = $id === false ? 0 : $id;
+    $coupon = new WC_Coupon($id);
+    if (global_coupons_is_global($coupon) && $coupon->get_status() === 'publish') {
+        WC()->cart->apply_coupon($coupon->get_code());
+    } else {
+        wc_add_notice(__('This coupon is unavailable.', 'global-coupons-for-woocommerce'), 'error');
+    }
+    wp_safe_redirect(wc_get_cart_url());
+    exit;
+}
+add_action('template_redirect', 'global_coupons_apply_request');
 
 function global_coupons_my_account_page()
 {
-    $anyGC = global_coupons_count_all_global_coupons();
-
-    if ($anyGC <= 0) {
-        $frontend_settings = get_option('global_coupons');
-        return "<center>" . esc_html($frontend_settings['no_coupons_found']) . "</center>";
+    if (!is_user_logged_in()) {
+        return '<p>' . esc_html__('Sign in to see your personal coupons.', 'global-coupons-for-woocommerce') . '</p>';
     }
-
-    $frontend_settings = get_option('global_coupons');
-    $coupons = global_coupons_get_all_global_coupons();
-    $content = "<table id='customers'>";
-    $content .= "<tr style='background-color:" . esc_attr($frontend_settings['th_bg']) . "; color:" . esc_attr($frontend_settings['th_text']) . "'>
-        <th>{$frontend_settings['coupon_code']}</th>
-        <th>{$frontend_settings['coupon_type']}</th>
-        <th>{$frontend_settings['coupon_amount']}</th>
-        <th>{$frontend_settings['coupon_restriction']}</th>
-        <th>{$frontend_settings['coupon_status']}</th>
-        <th>{$frontend_settings['coupon_apply']}</th>
-        <th>{$frontend_settings['you_have']}</th>
-    </tr>";
-
-    foreach ($coupons as $coupon) {
-        $coupon_id = $coupon->ID;
-        $coupon_name = $coupon->post_title;
-        $coupon_amount = $coupon->coupon_amount;
-        $coupon_desc = $coupon->post_excerpt;
-        $coupon_type = $coupon->discount_type === "fixed_cart"
-            ? $frontend_settings['fixed_cart']
-            : $frontend_settings['percentage'];
-
-        global $wp;
-        $slug = add_query_arg(array(), $wp->request);
-        $slugParts = explode('/', $slug);
-        $isPreview = (isset($slugParts[1]) && $slugParts[1] === "my-global-coupons") ? false : true;
-
-        if (!$isPreview) {
-            $coupon_apply_text = WC()->cart->get_cart_contents_count() == 0
-                ? $frontend_settings['empty_cart']
-                : $coupon_name;
-        } else {
-            $coupon_apply_text = "preview";
+    global_coupons_enqueue_style();
+    $preview = is_admin();
+    $cart = WC()->cart;
+    $cards = '';
+    $offers = array();
+    foreach (global_coupons_get_all_global_coupons() as $coupon) {
+        $offers[] = array('coupon' => $coupon, 'result' => global_coupons_eligibility($coupon, get_current_user_id()));
+    }
+    usort($offers, function ($left, $right) {
+        $priority = (int)$right['result']['eligible'] <=> (int)$left['result']['eligible'];
+        return $priority ?: strcasecmp($left['coupon']->get_code(), $right['coupon']->get_code());
+    });
+    foreach ($offers as $offer) {
+        $coupon = $offer['coupon'];
+        $result = $offer['result'];
+        if (!$result['visible'] && !$preview) {
+            continue;
         }
-
-        $condition = "";
-        $condition_for_user = " - ";
-        $typePercentDisplay = "";
-
-        if ($coupon_desc === "Discount For First Order") {
-            global_coupons_first_order($coupon_id);
-            $condition = $frontend_settings['first_order'];
-            $condition_for_user = $frontend_settings['currently_orders'] . ": " . global_coupons_get_number_of_orders();
-        } elseif (strpos($coupon_desc, 'At least') !== false) {
-            $num = intval(preg_replace('/[^0-9]/', '', $coupon_desc));
-            global_coupons_necessary_reviews($coupon_id, $num);
-            $condition = $frontend_settings['number_of_reviews'] . ": " . $num;
-            $condition_for_user = $frontend_settings['currently_reviews'] . ": " . global_coupons_get_number_of_reviews();
-        } elseif (strpos($coupon_desc, 'Available: ') !== false) {
-            $dates = trim(str_replace('Available: ', '', $coupon_desc));
-            $dates = str_replace(' ', '', $dates);
-            global_coupons_activate_on_dates($coupon_id, $dates);
-            $condition = $frontend_settings['date_interval'] . ": " . $dates;
-        } elseif (strpos($coupon_desc, 'Required number of orders:') !== false) {
-            $required = intval(str_replace('Required number of orders: ', '', $coupon_desc));
-            global_coupons_number_of_orders($coupon_id, $required);
-            $condition = $frontend_settings['number_of_orders'] . ": " . $required;
-            $condition_for_user = $frontend_settings['currently_orders'] . ": " . global_coupons_get_number_of_orders();
-        } elseif (strpos($coupon_desc, 'Total amount of orders:') !== false) {
-            $required = intval(str_replace('Total amount of orders: ', '', $coupon_desc));
-            global_coupons_amount_of_orders($coupon_id, $required);
-            $condition = $frontend_settings['amount_of_orders'] . ": " . get_woocommerce_currency_symbol() . $required;
-            $condition_for_user = $frontend_settings['currently_amount'] . ": " . get_woocommerce_currency_symbol() . global_coupons_get_amount_of_orders();
-        } elseif (strpos($coupon_desc, 'Required years of membership:') !== false) {
-            $required = intval(str_replace('Required years of membership: ', '', $coupon_desc));
-            global_coupons_years_of_membership($coupon_id, $required);
-            $condition = $frontend_settings['years_of_membership'] . ": " . $required;
-            $reg = get_userdata(get_current_user_id())->user_registered;
-            $condition_for_user = $frontend_settings['currently_years'] . ": " . date("d.m.Y", strtotime($reg));
-        } elseif (strpos($coupon_desc, 'Special Discount For You') !== false) {
-            $condition = "Special Discount For You";
-        }
-
-        $isActive = false;
-        $actText = "";
-        $actColor = "";
-        $customer_email = wp_get_current_user()->user_email;
-        $coupon_emails = is_array($coupon->customer_email) ? $coupon->customer_email : array();
-
-        if (!empty($coupon_emails)) {
-            if (in_array($customer_email, $coupon_emails) && !global_coupons_get_customer_used($coupon)) {
-                $isActive = true;
-                $actText = $frontend_settings['active'];
-                $actColor = "green";
-            } elseif (global_coupons_get_customer_used($coupon)) {
-                $actText = $frontend_settings['used'];
-                $actColor = "blue";
+        $status = global_coupons_label('inactive');
+        $note = $result['message'];
+        $enabled = false;
+        if ($coupon->get_date_expires() && $coupon->get_date_expires()->getTimestamp() < time()) {
+            $status = __('Expired', 'global-coupons-for-woocommerce');
+        } elseif (global_coupons_get_customer_used($coupon)) {
+            $status = global_coupons_label('used');
+        } elseif ($coupon->get_usage_limit() && $coupon->get_usage_count() >= $coupon->get_usage_limit()) {
+            $status = __('Usage limit reached', 'global-coupons-for-woocommerce');
+        } elseif ($result['eligible']) {
+            $status = global_coupons_label('active');
+            if ($preview) {
+                $note = __('Preview only. Cart availability is checked in the customer account.', 'global-coupons-for-woocommerce');
+            } elseif (!$cart || $cart->is_empty()) {
+                $note = global_coupons_label('empty_cart');
+            } elseif ($cart->has_discount($coupon->get_code())) {
+                $status = __('Applied', 'global-coupons-for-woocommerce');
             } else {
-                $actText = $frontend_settings['inactive'];
-                $actColor = "red";
-            }
-        } elseif (strpos($coupon_desc, 'Available:') !== false) {
-            $isActive = true;
-            $actText = $frontend_settings['active'];
-            $actColor = "green";
-        }
-
-        if ($coupon_desc !== "" || current_user_can('administrator')) {
-            $applyBtn = "";
-
-            if ($isActive) {
-                $applyBtn = "<form method='post'><button class='de-button de-button-anim-1' type='submit' value='" . esc_attr($coupon_apply_text) . "' name='appliedCoupon'>" . esc_html($coupon_apply_text) . "</button></form>";
-
-                if ($_SERVER['REQUEST_METHOD'] === 'POST' && $coupon_apply_text !== "preview" && $coupon_apply_text !== $frontend_settings['empty_cart']) {
-                    $code = sanitize_text_field($_POST['appliedCoupon'] ?? '');
-                    if ($code && !WC()->cart->get_applied_coupons()) {
-                        WC()->cart->apply_coupon($code);
-                        wp_safe_redirect(wc_get_cart_url());
-                        exit;
-                    }
+                $valid = (new WC_Discounts($cart))->is_coupon_valid($coupon);
+                if (is_wp_error($valid)) {
+                    $status = __('Cart requirements not met', 'global-coupons-for-woocommerce');
+                    $note = $valid->get_error_message();
+                } else {
+                    $enabled = true;
                 }
-
-            } else {
-                $applyBtn = "<button class='de-button de-button-anim-11' disabled>Disabled</button>";
             }
-
-            $amountCol = $coupon_type === $frontend_settings['percentage']
-                ? esc_html($coupon_amount) . "%"
-                : get_woocommerce_currency_symbol() . esc_html($coupon_amount);
-
-            $content .= "<tr>
-                <td>" . esc_html($coupon_name) . "</td>
-                <td>" . esc_html($coupon_type) . "</td>
-                <td>" . esc_html($amountCol) . "</td>
-                <td>" . esc_html($condition) . "</td>
-                <td style='color:" . esc_attr($actColor) . "'>" . esc_html($actText) . "</td>
-                <td>{$applyBtn}</td>
-                <td>" . esc_html($condition_for_user) . "</td>
-            </tr>";
         }
+        $amount = $coupon->is_type('percent') ? esc_html(wc_format_localized_decimal($coupon->get_amount())) . '%' : wp_kses_post(wc_price($coupon->get_amount()));
+        $cards .= '<article class="gc-card"><div class="gc-card__heading"><h3>' . $amount . ' <span>' . esc_html__('off', 'global-coupons-for-woocommerce') . '</span></h3><span class="gc-status">' . esc_html($status) . '</span></div>';
+        $cards .= '<p class="gc-code"><span>' . esc_html(global_coupons_label('coupon_code')) . '</span> <code>' . esc_html($coupon->get_code()) . '</code></p>';
+        // Legacy descriptions encode rules rather than marketing copy.
+        if (empty(global_coupons_rule($coupon)['legacy']) && $coupon->get_description()) {
+            $cards .= '<p>' . esc_html($coupon->get_description()) . '</p>';
+        }
+        $cards .= '<p>' . esc_html($result['message']) . '</p>';
+        if ($result['progress']) {
+            $cards .= '<p class="gc-progress">' . esc_html($result['progress']) . '</p>';
+        }
+        if ($note !== $result['message']) {
+            $cards .= '<p class="gc-note">' . esc_html(wp_strip_all_tags($note)) . '</p>';
+        }
+        if ($enabled) {
+            $cards .= '<form method="post" action="' . esc_url(wc_get_account_endpoint_url('my-global-coupons')) . '">';
+            $cards .= '<input type="hidden" name="gc_nonce" value="' . esc_attr(wp_create_nonce('gc_apply')) . '">';
+            $cards .= '<button class="button gc-button" name="gc_apply" value="' . esc_attr($coupon->get_id()) . '">' . esc_html(global_coupons_label('coupon_apply')) . '</button></form>';
+        }
+        $cards .= '</article>';
     }
-
-    $content .= "</table>";
-    return $content;
+    $style = '--gc-accent:' . (sanitize_hex_color(global_coupons_label('th_bg')) ?: '#245c47') . ';--gc-accent-text:' . (sanitize_hex_color(global_coupons_label('th_text')) ?: '#ffffff');
+    return $cards ? '<div class="gc-coupons" style="' . esc_attr($style) . '">' . $cards . '</div>'
+        : '<p class="gc-empty">' . esc_html(global_coupons_label('no_coupons_found')) . '</p>';
 }
-
 add_shortcode('my-account-global-coupons', 'global_coupons_my_account_page');
 
 function global_coupons_tab_endpoint()
 {
     add_rewrite_endpoint('my-global-coupons', EP_ROOT | EP_PAGES);
 }
-
 add_action('init', 'global_coupons_tab_endpoint');
 
-function global_coupons_tab_query_vars($vars)
+function global_coupons_account_menu($items)
 {
-    $vars[] = 'my-global-coupons';
-    return $vars;
+    $label = __('Coupons', 'global-coupons-for-woocommerce');
+    $legacy = get_option('global_coupons_menu', array());
+    if (!empty($legacy['coupons_2']) && $legacy['coupons_2'] !== 'Coupons') {
+        $label = sanitize_text_field($legacy['coupons_2']);
+    }
+    $output = array();
+    foreach ($items as $key => $value) {
+        if ($key === 'customer-logout') {
+            $output['my-global-coupons'] = $label;
+        }
+        if ($key !== 'my-global-coupons') {
+            $output[$key] = $value;
+        }
+    }
+    if (!isset($output['my-global-coupons'])) {
+        $output['my-global-coupons'] = $label;
+    }
+    return $output;
 }
-
-add_filter('query_vars', 'global_coupons_tab_query_vars', 0);
-
-function global_coupons_tab_my_account($items)
-{
-    $items['my-global-coupons'] = 'Coupons';
-    return $items;
-}
-
-add_filter('woocommerce_account_menu_items', 'global_coupons_tab_my_account');
+add_filter('woocommerce_account_menu_items', 'global_coupons_account_menu', 40);
 
 function global_coupons_tab_content()
 {
-    echo do_shortcode('[my-account-global-coupons]');
+    echo global_coupons_my_account_page();
 }
-
-function global_coupons_tab_rewrite_rules()
-{
-    flush_rewrite_rules();
-}
-
-add_action('wp_loaded', 'global_coupons_tab_rewrite_rules');
-
 add_action('woocommerce_account_my-global-coupons_endpoint', 'global_coupons_tab_content');
-
-function global_coupons_my_account_menu_order()
-{
-    global_coupons_menu_tab_names();
-    $names = get_option("global_coupons_menu");
-
-    return array(
-        'dashboard' => $names['dashboard_1'],
-        'my-global-coupons' => $names['coupons_2'],
-        'orders' => $names['orders_3'],
-        'edit-address' => $names['address_4'],
-        'edit-account' => $names['account_5'],
-        'customer-logout' => $names['logout_6'],
-    );
-}
-
-add_filter('woocommerce_account_menu_items', 'global_coupons_my_account_menu_order');
-
-?>

@@ -1,484 +1,227 @@
 <?php
+defined('ABSPATH') || exit;
 
-add_action('admin_menu', 'global_coupons_admin_page');
+add_action('admin_menu', function () {
+    add_menu_page(__('Global Coupons', 'global-coupons-for-woocommerce'), __('Global Coupons', 'global-coupons-for-woocommerce'), 'manage_options', 'global-coupons-admin-page', 'global_coupons_admin_mainmenu', 'dashicons-tickets-alt', 53);
+    foreach (array(
+        '1' => array(__('Coupon editor', 'global-coupons-for-woocommerce'), 'global_coupons_admin_mainmenu'),
+        '2' => array(__('Customer preview', 'global-coupons-for-woocommerce'), 'global_coupons_admin_preview'),
+        '3' => array(__('Reports', 'global-coupons-for-woocommerce'), 'global_coupons_admin_reports'),
+        '4' => array(__('Settings', 'global-coupons-for-woocommerce'), 'global_coupons_admin_settings'),
+    ) as $key => $entry) {
+        add_submenu_page('global-coupons-admin-page', $entry[0], $entry[0], 'manage_options', 'global-coupons-admin-submenu-' . $key, $entry[1]);
+    }
+});
 
-global_coupons_default_settings();
-global_coupons_menu_tab_names();
-
-function global_coupons_is_valid_nonce($key, $action)
+function global_coupons_admin_guard()
 {
-    return isset($_POST[$key]) && wp_verify_nonce($_POST[$key], $action);
+    if (!current_user_can('manage_options')) {
+        wp_die(esc_html__('You cannot manage these coupons.', 'global-coupons-for-woocommerce'), '', array('response' => 403));
+    }
 }
 
-function global_coupons_get_coupon_type_label($coupon)
+function global_coupons_admin_input()
 {
-    return $coupon->discount_type === 'fixed_cart' ? 'Fixed Cart Discount' : 'Percentage Discount';
+    $input = array();
+    foreach (array('coupon_id', 'code', 'description', 'discount_type', 'amount', 'rule_type', 'rule_value', 'start_date', 'end_date', 'emails', 'template') as $key) {
+        $input[$key] = isset($_POST[$key]) && is_string($_POST[$key]) ? sanitize_text_field(wp_unslash($_POST[$key])) : '';
+    }
+    return $input;
 }
 
-function global_coupons_admin_page()
+function global_coupons_admin_request()
 {
-    add_menu_page(
-        'Global Coupons',
-        'Global Coupons',
-        'manage_options',
-        'global-coupons-admin-page',
-        'global_coupons_admin_mainmenu',
-        'dashicons-star-filled',
-        '53'
-    );
+    if (!isset($_POST['gc_action'])) {
+        return;
+    }
+    global_coupons_admin_guard();
+    check_admin_referer('gc_editor');
+    $input = global_coupons_admin_input();
+    $GLOBALS['gc_editor_input'] = $input;
+    try {
+        $action = is_string($_POST['gc_action']) ? sanitize_key($_POST['gc_action']) : '';
+        $id = $input['coupon_id'] === '' ? 0 : filter_var($input['coupon_id'], FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+        if ($id === false) {
+            throw new Exception(__('Coupon not found or access denied.', 'global-coupons-for-woocommerce'));
+        }
+        $coupon = $id ? new WC_Coupon($id) : new WC_Coupon();
+        if ($id && (!$coupon->get_id() || !global_coupons_is_global($coupon) || !current_user_can('edit_post', $id))) {
+            throw new Exception(__('Coupon not found or access denied.', 'global-coupons-for-woocommerce'));
+        }
+        if ($action === 'trash') {
+            if (!$id || !current_user_can('delete_post', $id)) {
+                throw new Exception(__('You cannot remove this coupon.', 'global-coupons-for-woocommerce'));
+            }
+            wp_trash_post($id);
+        } elseif ($action === 'save') {
+            $rule = global_coupons_validate_rule_input($input);
+            $code = wc_format_coupon_code($input['code']);
+            if (stripos($code, 'gc_') !== 0) {
+                $code = 'gc_' . $code;
+            }
+            if ($code === 'gc_' || strlen($code) > 200) {
+                throw new Exception(__('Enter a coupon code of up to 200 characters.', 'global-coupons-for-woocommerce'));
+            }
+            $existing = wc_get_coupon_id_by_code($code);
+            if ($existing && (int)$existing !== $id) {
+                throw new Exception(__('This coupon code already exists.', 'global-coupons-for-woocommerce'));
+            }
+            $amount = global_coupons_decimal_input($input['amount']);
+            if (!in_array($input['discount_type'], array('percent', 'fixed_cart'), true) || !is_numeric($amount) || (float)$amount <= 0 || ($input['discount_type'] === 'percent' && (float)$amount > 100)) {
+                throw new Exception(__('Enter a positive discount; percentage discounts cannot exceed 100.', 'global-coupons-for-woocommerce'));
+            }
+            // Snapshot legacy data before replacing its encoded description.
+            global_coupons_set_rule($coupon, $rule);
+            $coupon->set_code($code);
+            $coupon->set_description($input['description']);
+            $coupon->set_discount_type($input['discount_type']);
+            $coupon->set_amount($amount);
+            if (!$id) {
+                $coupon->set_status('publish');
+                $coupon->set_individual_use(true);
+                $coupon->set_usage_limit_per_user(1);
+            }
+            $coupon->save();
+        } else {
+            throw new Exception(__('Unknown coupon action.', 'global-coupons-for-woocommerce'));
+        }
+        wp_safe_redirect(add_query_arg('gc_saved', '1', admin_url('admin.php?page=global-coupons-admin-page')));
+        exit;
+    } catch (Exception $error) {
+        $GLOBALS['gc_editor_error'] = $error->getMessage();
+    }
+}
+add_action('admin_init', 'global_coupons_admin_request');
 
-    add_submenu_page(
-        'global-coupons-admin-page',
-        'Coupon Operations',
-        'Coupon Operations',
-        'manage_options',
-        'global-coupons-admin-submenu-1',
-        'global_coupons_admin_submenu_1'
-    );
+function global_coupons_reset_request()
+{
+    if (!isset($_POST['gc_reset'])) {
+        return;
+    }
+    global_coupons_admin_guard();
+    check_admin_referer('gc_reset');
+    // Process before the admin header is sent so nonce failures return HTTP 403.
+    delete_option('global_coupons');
+    wp_safe_redirect(add_query_arg('gc_reset_done', '1', admin_url('admin.php?page=global-coupons-admin-submenu-4')));
+    exit;
+}
+add_action('admin_init', 'global_coupons_reset_request');
 
-    add_submenu_page(
-        'global-coupons-admin-page',
-        'Preview',
-        'Preview',
-        'manage_options',
-        'global-coupons-admin-submenu-2',
-        'global_coupons_admin_submenu_2'
-    );
-
-    add_submenu_page(
-        'global-coupons-admin-page',
-        'Reports',
-        'Reports',
-        'manage_options',
-        'global-coupons-admin-submenu-3',
-        'global_coupons_admin_submenu_3'
-    );
-
-    add_submenu_page(
-        'global-coupons-admin-page',
-        'Settings',
-        'Settings',
-        'manage_options',
-        'global-coupons-admin-submenu-4',
-        'global_coupons_admin_submenu_4'
-    );
+function global_coupons_admin_field($key, $label, $value, $type = 'text', $attributes = '')
+{
+    echo '<div class="gc-field"><label for="gc-' . esc_attr($key) . '">' . esc_html($label) . '</label>';
+    echo '<input id="gc-' . esc_attr($key) . '" name="' . esc_attr($key) . '" type="' . esc_attr($type) . '" value="' . esc_attr($value) . '" ' . $attributes . '></div>';
 }
 
 function global_coupons_admin_mainmenu()
 {
-    $anyGC = global_coupons_count_all_global_coupons();
+    global_coupons_admin_guard();
+    $values = array('coupon_id' => '', 'code' => '', 'description' => '', 'discount_type' => 'percent', 'amount' => '10', 'rule_type' => 'first_order', 'rule_value' => '3', 'start_date' => '', 'end_date' => '', 'emails' => '', 'template' => 'custom');
+    if (isset($_GET['edit']) && is_scalar($_GET['edit'])) {
+        $coupon = new WC_Coupon(absint($_GET['edit']));
+        if (global_coupons_is_global($coupon) && current_user_can('edit_post', $coupon->get_id())) {
+            $rule = global_coupons_rule($coupon);
+            $values = array_merge($values, array('coupon_id' => $coupon->get_id(), 'code' => $coupon->get_code(), 'description' => empty($rule['legacy']) ? $coupon->get_description() : '', 'discount_type' => $coupon->get_discount_type(), 'amount' => $coupon->get_amount(), 'rule_type' => $rule['type'], 'rule_value' => $rule['value'] ?? '', 'start_date' => $rule['start'] ?? '', 'end_date' => $rule['end'] ?? '', 'emails' => implode(', ', (array)($rule['emails'] ?? array()))));
+        }
+    }
+    $values = array_merge($values, $GLOBALS['gc_editor_input'] ?? array());
+    echo '<div class="wrap gc-admin"><h1>' . esc_html__('Personal coupons, ready in one form', 'global-coupons-for-woocommerce') . '</h1>';
+    echo '<p>' . esc_html__('Create an offer, choose who qualifies, and let customers find it under My Account → Coupons.', 'global-coupons-for-woocommerce') . '</p>';
+    if (isset($_GET['gc_saved'])) {
+        echo '<div class="notice notice-success"><p>' . esc_html__('Coupon changes saved.', 'global-coupons-for-woocommerce') . '</p></div>';
+    }
+    if (isset($GLOBALS['gc_editor_error'])) {
+        echo '<div class="notice notice-error" role="alert"><p>' . esc_html($GLOBALS['gc_editor_error']) . '</p></div>';
+    }
+    echo '<form method="post" class="gc-editor">';
+    wp_nonce_field('gc_editor');
+    echo '<input type="hidden" name="coupon_id" value="' . esc_attr($values['coupon_id']) . '">';
+    echo '<h2>' . esc_html($values['coupon_id'] ? __('Edit coupon', 'global-coupons-for-woocommerce') : __('Create your first offer', 'global-coupons-for-woocommerce')) . '</h2>';
+    echo '<div class="gc-field"><label for="gc-template">' . esc_html__('Start with a campaign', 'global-coupons-for-woocommerce') . '</label><select name="template" id="gc-template">';
+    foreach (array('custom' => __('Custom offer', 'global-coupons-for-woocommerce'), 'welcome' => __('First order: 10% off', 'global-coupons-for-woocommerce'), 'loyalty' => __('After 3 orders: 10% off', 'global-coupons-for-woocommerce'), 'spend' => __('After 500 spent: 10% off', 'global-coupons-for-woocommerce')) as $key => $label) {
+        echo '<option value="' . esc_attr($key) . '" ' . selected($values['template'], $key, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select><p class="description">' . esc_html__('Templates fill editable defaults. Amounts use your store currency.', 'global-coupons-for-woocommerce') . '</p></div>';
+    global_coupons_admin_field('code', __('Coupon code (GC_ is added automatically)', 'global-coupons-for-woocommerce'), $values['code'], 'text', 'required maxlength="200"');
+    global_coupons_admin_field('description', __('Customer-facing description', 'global-coupons-for-woocommerce'), $values['description']);
+    echo '<div class="gc-field"><label for="gc-discount_type">' . esc_html__('Discount type', 'global-coupons-for-woocommerce') . '</label><select name="discount_type" id="gc-discount_type">';
+    foreach (array('percent' => __('Percentage', 'global-coupons-for-woocommerce'), 'fixed_cart' => __('Fixed cart discount', 'global-coupons-for-woocommerce')) as $key => $label) {
+        echo '<option value="' . esc_attr($key) . '" ' . selected($values['discount_type'], $key, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select></div>';
+    global_coupons_admin_field('amount', __('Discount amount', 'global-coupons-for-woocommerce'), $values['amount'], 'number', 'min="0.01" step="0.01" required');
+    echo '<div class="gc-field"><label for="gc-rule_type">' . esc_html__('Customer requirement', 'global-coupons-for-woocommerce') . '</label><select name="rule_type" id="gc-rule_type">';
+    foreach (global_coupons_rule_types() as $key => $label) {
+        echo '<option value="' . esc_attr($key) . '" ' . selected($values['rule_type'], $key, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select></div><div data-gc-rules="orders spend reviews membership">';
+    global_coupons_admin_field('rule_value', __('Required amount, count or years', 'global-coupons-for-woocommerce'), $values['rule_value'], 'number', 'min="0.01" step="any"');
+    echo '</div><div data-gc-rules="dates">';
+    global_coupons_admin_field('start_date', __('Start date (store timezone)', 'global-coupons-for-woocommerce'), $values['start_date'], 'date');
+    global_coupons_admin_field('end_date', __('End date (inclusive)', 'global-coupons-for-woocommerce'), $values['end_date'], 'date');
+    echo '</div><div data-gc-rules="emails">';
+    global_coupons_admin_field('emails', __('Customer emails, separated by commas', 'global-coupons-for-woocommerce'), $values['emails']);
+    echo '</div><p>' . esc_html__('New offers are limited to one use per customer and cannot be combined. More WooCommerce restrictions can be edited using the native coupon editor.', 'global-coupons-for-woocommerce') . '</p>';
+    echo '<button name="gc_action" value="save" class="button button-primary">' . esc_html__('Save coupon and rule', 'global-coupons-for-woocommerce') . '</button>';
+    if ($values['coupon_id']) {
+        echo ' <a class="button" href="' . esc_url(admin_url('admin.php?page=global-coupons-admin-page')) . '">' . esc_html__('New coupon', 'global-coupons-for-woocommerce') . '</a>';
+    }
+    echo '</form><h2>' . esc_html__('Your global coupons', 'global-coupons-for-woocommerce') . '</h2><div class="gc-table-scroll"><table class="widefat striped"><thead><tr>';
+    foreach (array(__('Code', 'global-coupons-for-woocommerce'), __('Discount', 'global-coupons-for-woocommerce'), __('Rule', 'global-coupons-for-woocommerce'), __('Actions', 'global-coupons-for-woocommerce')) as $label) {
+        echo '<th scope="col">' . esc_html($label) . '</th>';
+    }
+    echo '</tr></thead><tbody>';
     $coupons = global_coupons_get_all_global_coupons();
-    $coupon_ids = array();
-    $is_selected = false;
-    $coupon_id = null;
-    $chosen_coupon = '';
-
     foreach ($coupons as $coupon) {
-        $coupon_ids[] = (int)$coupon->ID;
+        $id = $coupon->get_id();
+        echo '<tr><td><code>' . esc_html($coupon->get_code()) . '</code></td><td>' . ($coupon->is_type('percent') ? esc_html($coupon->get_amount()) . '%' : wp_kses_post(wc_price($coupon->get_amount()))) . '</td><td>' . esc_html(global_coupons_rule_summary($coupon)) . '</td><td>';
+        echo '<a href="' . esc_url(add_query_arg('edit', $id, admin_url('admin.php?page=global-coupons-admin-page'))) . '">' . esc_html__('Edit offer', 'global-coupons-for-woocommerce') . '</a> · <a href="' . esc_url(get_edit_post_link($id)) . '">' . esc_html__('WooCommerce settings', 'global-coupons-for-woocommerce') . '</a>';
+        echo '<form method="post" class="gc-inline">';
+        echo '<input type="hidden" name="_wpnonce" value="' . esc_attr(wp_create_nonce('gc_editor')) . '">';
+        echo '<input type="hidden" name="coupon_id" value="' . esc_attr($id) . '"><button name="gc_action" value="trash" class="button-link-delete" data-gc-confirm="' . esc_attr__('Move this coupon to the trash?', 'global-coupons-for-woocommerce') . '">' . esc_html__('Trash', 'global-coupons-for-woocommerce') . '</button></form></td></tr>';
     }
-
-    if (global_coupons_is_valid_nonce('nonce_of_couponSelectionForm', 'coupon_selection_form_action')) {
-
-        if (!empty($_POST['sameRadio'])) {
-            $selected_id = (int)$_POST['sameRadio'];
-            if (in_array($selected_id, $coupon_ids, true)) {
-                $coupon_id = $selected_id;
-                $chosen_coupon = 'Published Global Coupon: ' . get_the_title($coupon_id) . ' -> ';
-                $is_selected = true;
-            }
-        }
-
-        if ($is_selected && !empty($_POST['oldOrdersTotalAmount'])) {
-            $amount = absint(sanitize_text_field($_POST['oldOrdersTotalAmount']));
-            global_coupons_amount_of_orders($coupon_id, $amount);
-            $msg = $chosen_coupon . 'Selected Restriction: Total Amount of Orders';
-            echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-            header('Refresh: 0');
-        }
-
-        if ($is_selected && !empty($_POST['oldOrdersCount'])) {
-            $count = absint(sanitize_text_field($_POST['oldOrdersCount']));
-            global_coupons_number_of_orders($coupon_id, $count);
-            $msg = $chosen_coupon . 'Selected Restriction: Total Number of Orders';
-            echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-            header('Refresh: 0');
-        }
-
-        if ($is_selected && !empty($_POST['isFirstOrder'])) {
-            global_coupons_first_order($coupon_id);
-            $msg = $chosen_coupon . 'Selected Restriction: First Order';
-            echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-            header('Refresh: 0');
-        }
-
-        if ($is_selected && !empty($_POST['specialEmails'])) {
-            $emailString = sanitize_text_field($_POST['specialEmails']);
-            if (!global_coupons_check_email_inputs($emailString)) {
-                $msg = $chosen_coupon . 'Wrong Input.';
-                echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-                header('Refresh: 0');
-            } else {
-                global_coupons_special_for_you($coupon_id, $emailString);
-                $msg = $chosen_coupon . 'Selected Restriction: Special For You';
-                echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-                header('Refresh: 0');
-            }
-        }
-
-        if ($is_selected && !empty($_POST['oldCommentsCount'])) {
-            $reviews = absint(sanitize_text_field($_POST['oldCommentsCount']));
-            global_coupons_necessary_reviews($coupon_id, $reviews);
-            $msg = $chosen_coupon . 'Selected Restriction: Total Number of Reviews';
-            echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-            header('Refresh: 0');
-        }
-
-        if ($is_selected && !empty($_POST['startEndDate'])) {
-            $dateStr = sanitize_text_field($_POST['startEndDate']);
-            if (!global_coupons_check_date_inputs($dateStr)) {
-                $msg = $chosen_coupon . 'Wrong Input.';
-                echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-                header('Refresh: 0');
-            } else {
-                global_coupons_activate_on_dates($coupon_id, $dateStr);
-                $msg = $chosen_coupon . 'Selected Restriction: Activate Date Interval';
-                echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-                header('Refresh: 0');
-            }
-        }
-
-        if ($is_selected && !empty($_POST['membershipYears'])) {
-            $years = absint(sanitize_text_field($_POST['membershipYears']));
-            global_coupons_years_of_membership($coupon_id, $years);
-            $msg = $chosen_coupon . 'Selected Restriction: Required Years of Membership';
-            echo "<script type='text/javascript'>alert(" . json_encode($msg) . ");</script>";
-            header('Refresh: 0');
-        }
+    if (!$coupons) {
+        echo '<tr><td colspan="4">' . esc_html__('No offers yet. Choose a template above to get started.', 'global-coupons-for-woocommerce') . '</td></tr>';
     }
-
-    $currency = get_woocommerce_currency_symbol();
-
-    $content = '<h1>Global Coupons</h1>';
-
-    if ($anyGC <= 0) {
-        $content .= "<h2>No Global Coupons Found. Create your first Global Coupon on <a href='" . esc_url(admin_url('admin.php?page=global-coupons-admin-submenu-1')) . "'>Coupon Operations.</a></h2>";
-    }
-
-    $content .= "<div class='kuponozellik'>";
-    $content .= "<table id='admins'>";
-    $content .= "<tr><th></th><th>Coupon Code</th><th>Coupon Type</th><th>Coupon Amount</th><th>Global Operation</th></tr>";
-    $content .= "<div class='forms'>";
-    $content .= "<form action='' method='post' id='couponSelectionForm'>";
-    $content .= "<h3> 1 - Choose <u>one</u> of the listed coupons:</h3>";
-
-    foreach ($coupons as $coupon) {
-        $id = (int)$coupon->ID;
-        $name = $coupon->post_title;
-        $amount = $coupon->coupon_amount;
-        $desc = $coupon->post_excerpt;
-        $type_label = global_coupons_get_coupon_type_label($coupon);
-
-        if ($type_label === 'Percentage Discount') {
-            $amount_html = esc_html($amount) . '%';
-        } else {
-            $amount_html = esc_html($currency . $amount);
-        }
-
-        $operation = $desc === '' ? 'Not Defined' : esc_html($desc);
-
-        $content .= '<tr>';
-        $content .= "<td style='width:10%'><input type='radio' name='sameRadio' value='" . esc_attr($id) . "'></td>";
-        $content .= '<td>' . esc_html($name) . '</td>';
-        $content .= '<td>' . esc_html($type_label) . '</td>';
-        $content .= '<td>' . $amount_html . '</td>';
-        $content .= '<td>' . $operation . '</td>';
-        $content .= '</tr>';
-    }
-
-    $content .= '</table>';
-    $content .= "<h3> 2 - Choose <u>one</u> of the listed restrictions:</h3>";
-    $content .= "<table id='admins'>";
-    $content .= '<tr><th>First Order</th><th>Number of Orders</th><th>Amount of Orders</th><th>Special For You</th><th>Number of Reviews</th><th>Activate Date Interval</th><th>Years of Membership</th></tr>';
-    $content .= '<tr>';
-    $content .= "<td style='width:10%'><input type='checkbox' name='isFirstOrder'></td>";
-    $content .= "<td><input style='width:25%' type='number' name='oldOrdersCount' placeholder='5' min='0' step='1'></td>";
-    $content .= "<td><input style='width:35%' type='number' name='oldOrdersTotalAmount' placeholder='4500' min='0' step='1'></td>";
-    $content .= "<td><input style='width:100%' type='text' name='specialEmails' placeholder='ex1@test.com,ex2@test.com'></td>";
-    $content .= "<td><input style='width:25%' type='number' name='oldCommentsCount' placeholder='7' min='0' step='1'></td>";
-    $content .= "<td><input style='width:100%' type='text' name='startEndDate' placeholder='30.06.1995-25.12.1995'></td>";
-    $content .= "<td><input style='width:25%' type='number' name='membershipYears' placeholder='2' min='0' step='1'></td>";
-    $content .= '</tr>';
-    $content .= '</table><br>';
-
-    $content .= wp_nonce_field('coupon_selection_form_action', 'nonce_of_couponSelectionForm', true, false);
-    $content .= "<center><button class='de-button-admin de-button-anim-4' type='submit' value='Update' name='chooseCoupon' id='submitChosenCoupon'>Update</button></center>";
-    $content .= '</form></div>';
-    $content .= global_coupons_readme_part_1();
-    $content .= '</div>';
-
-    echo $content;
+    echo '</tbody></table></div>' . global_coupons_readme_part_1() . '</div>';
 }
 
-function global_coupons_admin_submenu_1()
+function global_coupons_admin_preview()
 {
-    $currency = get_woocommerce_currency_symbol();
-
-    $html = '<h1>Coupon Operations</h1>';
-    $html .= "<div class='kuponozellik'><div class='forms'>";
-    $html .= "<form action='' method='post' id='couponCreationForm'>";
-    $html .= '<h3> 1 - Create Global Coupon:</h3>';
-
-    $html .= "<table id='admins'>";
-    $html .= '<tr><th>Coupon Code</th><th>Coupon Type</th><th>Coupon Amount</th></tr>';
-    $html .= "<tr>
-        <td><input type='text' name='newCouponName'></td>
-        <td>
-            <select name='newCouponType'>
-                <option value='1'>Fixed Cart Discount</option>
-                <option value='2'>Percentage Discount</option>
-            </select>
-        </td>
-        <td><input type='number' name='newCouponAmount'></td>
-    </tr>";
-    $html .= '</table>';
-    $html .= "<br><center><button class='de-button-admin de-button-anim-4' type='submit' value='Create'>Create</button></center>";
-
-    $html .= wp_nonce_field('coupon_creation_form_action', 'nonce_of_couponCreationForm', true, false);
-    $html .= '</form></div><br>';
-
-    echo $html;
-
-    if (global_coupons_is_valid_nonce('nonce_of_couponCreationForm', 'coupon_creation_form_action')
-        && !empty($_POST['newCouponName'])
-        && !empty($_POST['newCouponType'])
-        && !empty($_POST['newCouponAmount'])
-    ) {
-        $name = sanitize_text_field($_POST['newCouponName']);
-        $typeN = sanitize_text_field($_POST['newCouponType']);
-        $amount = absint(sanitize_text_field($_POST['newCouponAmount']));
-
-        if ($typeN === '1') {
-            $type = 'fixed_cart';
-        } elseif ($typeN === '2') {
-            $type = 'percent';
-        } else {
-            $type = '';
-        }
-
-        if ($type) {
-            $new_coupon = array(
-                'post_title' => 'GC_' . $name,
-                'post_content' => '',
-                'post_status' => 'publish',
-                'post_author' => get_current_user_id() ?: 1,
-                'post_type' => 'shop_coupon',
-            );
-
-            $new_id = wp_insert_post($new_coupon);
-
-            if ($new_id && !is_wp_error($new_id)) {
-                $rand_email = 'noone' . wp_rand() . '@noone.com';
-
-                update_post_meta($new_id, 'discount_type', $type);
-                update_post_meta($new_id, 'coupon_amount', $amount);
-                update_post_meta($new_id, 'usage_limit_per_user', '1');
-                update_post_meta($new_id, 'individual_use', 'yes');
-                update_post_meta($new_id, 'customer_email', $rand_email);
-            }
-
-            header('Refresh: 0');
-        }
-    }
-
-    $coupons = global_coupons_get_all_global_coupons();
-    $coupon_ids = array();
-
-    $table = "<table id='admins'>";
-    $table .= '<tr><th></th><th>Coupon Code</th><th>Coupon Type</th><th>Coupon Amount</th></tr>';
-    $table .= "<div class='forms'>";
-    $table .= "<form action='' method='post' id='couponDeletionForm'>";
-    $table .= '<h3> 2 - Remove Global Coupon:</h3>';
-
-    foreach ($coupons as $coupon) {
-        $id = (int)$coupon->ID;
-        $coupon_ids[] = $id;
-        $name = $coupon->post_title;
-        $amount = $coupon->coupon_amount;
-        $type_label = global_coupons_get_coupon_type_label($coupon);
-
-        if ($type_label === 'Percentage Discount') {
-            $amount_html = esc_html($amount) . '%';
-        } else {
-            $amount_html = esc_html($currency . $amount);
-        }
-
-        $table .= '<tr>';
-        $table .= "<td style='width:10%'><input type='radio' name='sameRadio' value='" . esc_attr($id) . "'></td>";
-        $table .= '<td>' . esc_html($name) . '</td>';
-        $table .= '<td>' . esc_html($type_label) . '</td>';
-        $table .= '<td>' . $amount_html . '</td>';
-        $table .= '</tr>';
-    }
-
-    $table .= '</table>';
-    echo $table;
-
-    $footer = wp_nonce_field('coupon_deletion_form_action', 'nonce_of_couponDeletionForm', true, false);
-    $footer .= "<br><center><button class='de-button-admin de-button-anim-4' type='submit' value='Remove' name='chooseCoupon' id='submitChosenCoupon'>Remove</button></center>";
-    $footer .= '</form></div>';
-    $footer .= global_coupons_readme_part_2();
-    $footer .= '</div>';
-
-    echo $footer;
-
-    if (global_coupons_is_valid_nonce('nonce_of_couponDeletionForm', 'coupon_deletion_form_action') && !empty($_POST['sameRadio'])) {
-        $id = (int)sanitize_text_field($_POST['sameRadio']);
-        if (in_array($id, $coupon_ids, true)) {
-            wp_delete_post($id);
-        }
-        header('Refresh: 0');
-    }
-}
-
-function global_coupons_admin_submenu_2()
-{
-    $myaccount_id = get_option('woocommerce_myaccount_page_id');
-    $myaccount_url = $myaccount_id ? get_permalink($myaccount_id) : '';
-    if ($myaccount_url) {
-        $myaccount_url = trailingslashit($myaccount_url) . 'my-global-coupons/';
-    }
-
-    $content = '<h1>Preview</h1>';
-    $content .= "<div class='preview'><h2>This is how the global coupons will be shown in the user side.</h2>";
-    $content .= "<h2>Be aware that, the Active/Inactive part is depending on the user account - in this case your account!</h2>";
-    $content .= "<h2>Also note that, if the global coupon is not defined (blank comment/condition) then users will not see that coupon in the table but admin can.</h2>";
-
-    if ($myaccount_url) {
-        $content .= "<h2>You can also check this preview by visiting <a href='" . esc_url($myaccount_url) . "' target='_blank'>My Account</a> page.</h2><br>";
-    }
-
-    $content .= "<h4><i>To ask new properties or report bugs, kindly inform <a href='mailto:globalcoupons@mrebabi.com'>globalcoupons@mrebabi.com</a></i></h4></div>";
-    $content .= "<div style='margin-left: 20%; width:60%'><br>";
-
-    echo $content;
+    global_coupons_admin_guard();
+    echo '<div class="wrap gc-admin"><h1>' . esc_html__('Customer preview', 'global-coupons-for-woocommerce') . '</h1><p>' . esc_html__('This preview uses your account. Hidden and unconfigured offers are shown here for administrators only. Sign in as a test customer to check visibility and cart behavior.', 'global-coupons-for-woocommerce') . '</p><p><a href="' . esc_url(wc_get_account_endpoint_url('my-global-coupons')) . '">' . esc_html__('Open My Account coupons', 'global-coupons-for-woocommerce') . '</a></p>';
     echo global_coupons_my_account_page();
     echo '</div>';
 }
 
-function global_coupons_admin_submenu_3()
+function global_coupons_admin_reports()
 {
-    echo '<h1>Reports</h1>';
-    echo global_coupons_reports();
+    global_coupons_admin_guard();
+    echo '<div class="wrap gc-admin">' . global_coupons_reports() . '</div>';
 }
 
-function global_coupons_admin_submenu_4()
+function global_coupons_admin_settings()
 {
-    echo '<div class="wrap"><h1>Global Coupons – Settings</h1>';
-
-    if (isset($_POST['reset_global_coupons']) && check_admin_referer('global_coupons_reset_settings')) {
-        $default = array(
-            'coupon_code' => 'Coupon Code',
-            'coupon_type' => 'Coupon Type',
-            'coupon_amount' => 'Coupon Amount',
-            'coupon_restriction' => 'Comment/Condition',
-            'coupon_status' => 'Status',
-            'coupon_apply' => 'Apply Coupon',
-            'fixed_cart' => 'Fixed Cart Discount',
-            'percentage' => 'Percentage Cart Discount',
-            'active' => 'Active',
-            'inactive' => 'Inactive',
-            'used' => 'Used',
-            'empty_cart' => 'Empty Cart',
-            'th_text' => 'white',
-            'th_bg' => '#333333',
-            'first_order' => 'Discount For First Order',
-            'number_of_orders' => 'Required number of orders',
-            'amount_of_orders' => 'Total amount of orders',
-            'special_for_you' => 'Special Discount For You',
-            'number_of_reviews' => 'Required number of reviews',
-            'date_interval' => 'Available Between',
-            'years_of_membership' => 'Required years of membership',
-            'no_coupons_found' => 'No Global Coupons Found',
-            'you_have' => 'You Have',
-            'currently_orders' => 'Number of Orders',
-            'currently_reviews' => 'Number of Reviews',
-            'currently_amount' => 'Amount of Orders',
-            'currently_years' => 'Years of Membership',
-        );
-
-        update_option('global_coupons', $default);
-        echo '<div class="updated"><p>All settings have been reset.</p></div>';
+    global_coupons_admin_guard();
+    if (isset($_GET['gc_reset_done'])) {
+        echo '<div class="notice notice-success"><p>' . esc_html__('Default labels restored.', 'global-coupons-for-woocommerce') . '</p></div>';
     }
-
-    echo '<form method="post" action="options.php">';
+    echo '<div class="wrap gc-admin"><h1>' . esc_html__('Coupon labels and colors', 'global-coupons-for-woocommerce') . '</h1><form action="options.php" method="post">';
     settings_fields('global_coupons_group');
     do_settings_sections('global-coupons-settings');
     submit_button();
-    echo '</form>';
-
-    echo '<form method="post">';
-    wp_nonce_field('global_coupons_reset_settings');
-    echo '<input type="hidden" name="reset_global_coupons" value="1">';
-    submit_button('Reset All Settings', 'delete');
-    echo '</form></div>';
+    echo '</form><form method="post">';
+    wp_nonce_field('gc_reset');
+    echo '<button class="button" name="gc_reset" value="1">' . esc_html__('Restore defaults', 'global-coupons-for-woocommerce') . '</button></form></div>';
 }
 
-function global_coupons_register_settings()
-{
-    register_setting('global_coupons_group', 'global_coupons');
-
-    $fields = array(
-        'coupon_code' => 'Coupon Code',
-        'coupon_type' => 'Coupon Type',
-        'coupon_amount' => 'Coupon Amount',
-        'coupon_restriction' => 'Comment/Condition',
-        'coupon_status' => 'Status',
-        'coupon_apply' => 'Apply Button Text',
-        'you_have' => 'You Have Text',
-        'th_bg' => 'Table Header Background',
-        'th_text' => 'Table Header Text Color',
-        'fixed_cart' => 'Fixed Cart Text',
-        'percentage' => 'Percentage Text',
-        'active' => 'Active Text',
-        'inactive' => 'Inactive Text',
-        'used' => 'Used Text',
-        'empty_cart' => 'Empty Cart Text',
-        'first_order' => 'First Order Text',
-        'number_of_orders' => 'Number of Orders Text',
-        'amount_of_orders' => 'Amount of Orders Text',
-        'special_for_you' => 'Special For You Text',
-        'number_of_reviews' => 'Number of Reviews Text',
-        'date_interval' => 'Date Interval Text',
-        'years_of_membership' => 'Years of Membership Text',
-        'no_coupons_found' => 'No Coupons Found Text',
-        'currently_orders' => 'Current Orders Text',
-        'currently_reviews' => 'Current Reviews Text',
-        'currently_amount' => 'Current Amount Text',
-        'currently_years' => 'Current Years Text',
-    );
-
-    add_settings_section(
-        'global_coupons_main_section',
-        'Customize Front-end Labels',
-        function () {
-            echo '<p>Edit all front-end text below.</p>';
-        },
-        'global-coupons-settings'
-    );
-
-    foreach ($fields as $key => $label) {
-        add_settings_field(
-            $key,
-            esc_html($label),
-            function () use ($key) {
-                $options = get_option('global_coupons');
-                $value = isset($options[$key]) ? esc_attr($options[$key]) : '';
-                echo "<input type='text' name='global_coupons[" . esc_attr($key) . "]' value='{$value}' class='regular-text'>";
-            },
-            'global-coupons-settings',
-            'global_coupons_main_section'
-        );
+add_action('admin_init', function () {
+    register_setting('global_coupons_group', 'global_coupons', array('sanitize_callback' => 'global_coupons_sanitize_settings'));
+    add_settings_section('gc_labels', __('Labels and colors', 'global-coupons-for-woocommerce'), '__return_false', 'global-coupons-settings');
+    foreach (global_coupons_defaults() as $key => $default) {
+        $color_labels = array('th_bg' => __('Card accent and button color', 'global-coupons-for-woocommerce'), 'th_text' => __('Button text color', 'global-coupons-for-woocommerce'));
+        add_settings_field($key, esc_html($color_labels[$key] ?? $default), function () use ($key) {
+            echo '<input id="gc-setting-' . esc_attr($key) . '" class="regular-text" type="text" name="global_coupons[' . esc_attr($key) . ']" value="' . esc_attr(global_coupons_label($key)) . '">';
+        }, 'global-coupons-settings', 'gc_labels', array('label_for' => 'gc-setting-' . $key));
     }
-}
-
-add_action('admin_init', 'global_coupons_register_settings');
+});

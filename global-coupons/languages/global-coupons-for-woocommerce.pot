@@ -1,0 +1,387 @@
+# Global Coupons translation template
+msgid ""
+msgstr "Project-Id-Version: Global Coupons for WooCommerce 1.5.0\nReport-Msgid-Bugs-To: globalcoupons@mrebabi.com\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "%1$s: %2$s / %3$s"
+msgstr ""
+
+msgid "%1$s: %2$s – %3$s"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Add products to your cart first."
+msgstr ""
+
+msgid "After 3 orders: 10% off"
+msgstr ""
+
+msgid "After 500 spent: 10% off"
+msgstr ""
+
+msgid "Applied"
+msgstr ""
+
+msgid "Apply coupon"
+msgstr ""
+
+msgid "Approved product reviews"
+msgstr ""
+
+msgid "Approved product reviews required"
+msgstr ""
+
+msgid "Available"
+msgstr ""
+
+msgid "Available between"
+msgstr ""
+
+msgid "Button text color"
+msgstr ""
+
+msgid "Card accent and button color"
+msgstr ""
+
+msgid "Cart requirements not met"
+msgstr ""
+
+msgid "Choose a supported coupon rule."
+msgstr ""
+
+msgid "Choose a template, enter your discount and save the offer."
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Completed/processing orders: %d"
+msgstr ""
+
+msgid "Coupon"
+msgstr ""
+
+msgid "Coupon changes saved."
+msgstr ""
+
+msgid "Coupon code"
+msgstr ""
+
+msgid "Coupon code (GC_ is added automatically)"
+msgstr ""
+
+msgid "Coupon editor"
+msgstr ""
+
+msgid "Coupon labels and colors"
+msgstr ""
+
+msgid "Coupon not found or access denied."
+msgstr ""
+
+msgid "Coupon reports"
+msgstr ""
+
+msgid "Coupon type"
+msgstr ""
+
+msgid "Coupons"
+msgstr ""
+
+msgid "Create an offer, choose who qualifies, and let customers find it under My Account → Coupons."
+msgstr ""
+
+msgid "Create your first offer"
+msgstr ""
+
+msgid "Custom offer"
+msgstr ""
+
+msgid "Customer emails, separated by commas"
+msgstr ""
+
+msgid "Customer preview"
+msgstr ""
+
+msgid "Customer requirement"
+msgstr ""
+
+msgid "Customer-facing description"
+msgstr ""
+
+msgid "Customers sign in and open My Account → Coupons. Selected-customer offers are hidden from everyone else."
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Date range"
+msgstr ""
+
+msgid "Default labels restored."
+msgstr ""
+
+msgid "Discount"
+msgstr ""
+
+msgid "Discount amount"
+msgstr ""
+
+msgid "Discount type"
+msgstr ""
+
+msgid "Edit coupon"
+msgstr ""
+
+msgid "Edit offer"
+msgstr ""
+
+msgid "End date (inclusive)"
+msgstr ""
+
+msgid "Enter a coupon code of up to 200 characters."
+msgstr ""
+
+msgid "Enter a positive discount; percentage discounts cannot exceed 100."
+msgstr ""
+
+msgid "Enter a positive requirement; counts and years must be whole numbers."
+msgstr ""
+
+msgid "Enter at least one customer email address."
+msgstr ""
+
+msgid "Enter valid dates with the end on or after the start."
+msgstr ""
+
+msgid "Existing GC_ coupons retain their supported legacy rules until you edit them. Changing a rule does not erase usage history. Review and save unconfigured coupons before offering them to customers."
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "First order"
+msgstr ""
+
+msgid "First order: 10% off"
+msgstr ""
+
+msgid "Fixed cart discount"
+msgstr ""
+
+msgid "For your first order"
+msgstr ""
+
+msgid "Global Coupons"
+msgstr ""
+
+msgid "Global Coupons requires WooCommerce 6.2 or later to be installed and active."
+msgstr ""
+
+msgid "Global coupons"
+msgstr ""
+
+msgid "How it works"
+msgstr ""
+
+msgid "Invalid coupon date range."
+msgstr ""
+
+msgid "Just for you"
+msgstr ""
+
+msgid "Labels and colors"
+msgstr ""
+
+msgid "Lifetime spend"
+msgstr ""
+
+msgid "Lifetime spend required"
+msgstr ""
+
+msgid "Manage coupons"
+msgstr ""
+
+msgid "Membership years"
+msgstr ""
+
+msgid "Minimum completed/processing orders"
+msgstr ""
+
+msgid "Minimum lifetime spend"
+msgstr ""
+
+msgid "Move this coupon to the trash?"
+msgstr ""
+
+msgid "New coupon"
+msgstr ""
+
+msgid "New offers are limited to one use per customer and cannot be combined. More WooCommerce restrictions can be edited using the native coupon editor."
+msgstr ""
+
+msgid "No offers yet. Choose a template above to get started."
+msgstr ""
+
+msgid "No orders found."
+msgstr ""
+
+msgid "No personal coupons yet. Check back soon."
+msgstr ""
+
+msgid "Not configured"
+msgstr ""
+
+msgid "Not yet available"
+msgstr ""
+
+msgid "One of the customer email addresses is invalid."
+msgstr ""
+
+msgid "Open My Account coupons"
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Order rules count processing and completed orders. Lifetime spend deducts refunds on those orders. Review rules count approved product reviews linked to the account. Date ranges include the full end date in your store timezone."
+msgstr ""
+
+msgid "Orders"
+msgstr ""
+
+msgid "Orders required"
+msgstr ""
+
+msgid "Percentage"
+msgstr ""
+
+msgid "Percentage discount"
+msgstr ""
+
+msgid "Personal coupons, ready in one form"
+msgstr ""
+
+msgid "Preview only. Cart availability is checked in the customer account."
+msgstr ""
+
+msgid "Product reviews"
+msgstr ""
+
+msgid "Recent orders"
+msgstr ""
+
+msgid "Reports"
+msgstr ""
+
+msgid "Required amount, count or years"
+msgstr ""
+
+msgid "Requirements"
+msgstr ""
+
+msgid "Requirements are checked again when the coupon is used. Standard WooCommerce limits still apply."
+msgstr ""
+
+msgid "Restore defaults"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Save coupon and rule"
+msgstr ""
+
+msgid "Selected customers"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Showing 25 orders per page, including orders without global coupons. Discount totals include all coupons on the order."
+msgstr ""
+
+msgid "Sign in to see your personal coupons."
+msgstr ""
+
+msgid "Sign in to use your personal coupons."
+msgstr ""
+
+msgid "Start date (store timezone)"
+msgstr ""
+
+msgid "Start with a campaign"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Templates fill editable defaults. Amounts use your store currency."
+msgstr ""
+
+msgid "The coupon request expired. Refresh the page and try again."
+msgstr ""
+
+msgid "This coupon code already exists."
+msgstr ""
+
+msgid "This coupon has no supported rule. Ask the store owner to configure it."
+msgstr ""
+
+msgid "This coupon is reserved for selected customers."
+msgstr ""
+
+msgid "This coupon is unavailable."
+msgstr ""
+
+msgid "This preview uses your account. Hidden and unconfigured offers are shown here for administrators only. Sign in as a test customer to check visibility and cart behavior."
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Trash"
+msgstr ""
+
+msgid "Unknown coupon action."
+msgstr ""
+
+msgid "Unsupported coupon rule."
+msgstr ""
+
+msgid "Usage counts come from WooCommerce. Eligibility is checked per customer when an offer is viewed or used; no store-wide customer scan runs here."
+msgstr ""
+
+msgid "Usage limit reached"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Uses"
+msgstr ""
+
+msgid "WooCommerce settings"
+msgstr ""
+
+msgid "Years of membership"
+msgstr ""
+
+msgid "Years of membership required"
+msgstr ""
+
+msgid "You cannot manage these coupons."
+msgstr ""
+
+msgid "You cannot remove this coupon."
+msgstr ""
+
+msgid "Your global coupons"
+msgstr ""
+
+msgid "Your progress"
+msgstr ""
+
+msgid "off"
+msgstr ""

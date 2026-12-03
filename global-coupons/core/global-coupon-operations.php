@@ -1,151 +1,85 @@
 <?php
+defined('ABSPATH') || exit;
 
-function global_coupons_necessary_reviews($coupon_id, $count)
+function global_coupons_decimal_input($value)
 {
-    $emails = array();
+    if (!is_scalar($value)) {
+        return null;
+    }
+    $value = trim((string)$value);
+    $separator = wc_get_price_decimal_separator();
+    if ($separator !== '.') {
+        $value = str_replace($separator, '.', $value);
+    }
+    // Validate before formatting: wc_format_decimal alone silently strips text.
+    if (!preg_match('/^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/D', $value) || !is_finite((float)$value)) {
+        return null;
+    }
+    return wc_format_decimal($value);
+}
 
-    foreach (global_coupons_get_all_users() as $user) {
-        $reviews = get_comments(array('user_id' => $user->ID));
-        if (count($reviews) >= intval($count)) {
-            $emails[] = $user->user_email;
+function global_coupons_validate_rule_input($input)
+{
+    $type = sanitize_key($input['rule_type'] ?? '');
+    if (!array_key_exists($type, global_coupons_rule_types())) {
+        throw new Exception(__('Choose a supported coupon rule.', 'global-coupons-for-woocommerce'));
+    }
+    $rule = array('type' => $type);
+    if (in_array($type, array('orders', 'spend', 'reviews', 'membership'), true)) {
+        $value = global_coupons_decimal_input($input['rule_value'] ?? '');
+        if (!is_numeric($value) || (float)$value <= 0 || ($type !== 'spend' && floor((float)$value) !== (float)$value)) {
+            throw new Exception(__('Enter a positive requirement; counts and years must be whole numbers.', 'global-coupons-for-woocommerce'));
         }
+        $rule['value'] = $type === 'spend' ? (float)$value : (int)$value;
     }
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => "At least {$count} product review(s)"
-    ));
-}
-
-function global_coupons_special_for_you($coupon_id, $email_string)
-{
-    $emails = array_filter(array_map('trim', explode(',', $email_string)));
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => 'Special Discount For You'
-    ));
-}
-
-function global_coupons_first_order($coupon_id)
-{
-    $emails = array();
-
-    foreach (global_coupons_get_all_users() as $user) {
-        $order_count = wc_get_customer_order_count($user->ID);
-        if ($order_count === 0) {
-            $emails[] = $user->user_email;
+    if ($type === 'dates') {
+        $start = global_coupons_parse_date($input['start_date'] ?? '');
+        $end = global_coupons_parse_date($input['end_date'] ?? '');
+        if (!$start || !$end || $start > $end) {
+            throw new Exception(__('Enter valid dates with the end on or after the start.', 'global-coupons-for-woocommerce'));
         }
+        $rule['start'] = $start->format('Y-m-d');
+        $rule['end'] = $end->format('Y-m-d');
     }
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => 'Discount For First Order'
-    ));
-}
-
-function global_coupons_activate_on_dates($coupon_id, $dates)
-{
-    $parts = explode('-', $dates);
-    if (count($parts) !== 2) {
-        return;
-    }
-
-    $start = DateTime::createFromFormat('d.m.Y', trim($parts[0]));
-    $end = DateTime::createFromFormat('d.m.Y', trim($parts[1]));
-    $today = new DateTime();
-
-    $is_active = ($today >= $start && $today <= $end);
-
-    $excerpt = "Available: {$start->format('d.m.Y')} - {$end->format('d.m.Y')}";
-
-    if ($is_active) {
-        update_post_meta($coupon_id, 'customer_email', '');
-        update_post_meta($coupon_id, 'individual_use', 'yes');
-    } else {
-        $admin_email = get_option('admin_email');
-        update_post_meta($coupon_id, 'customer_email', $admin_email);
-        update_post_meta($coupon_id, 'individual_use', 'yes');
-    }
-
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => $excerpt
-    ));
-}
-
-function global_coupons_number_of_orders($coupon_id, $required)
-{
-    $emails = array();
-
-    foreach (global_coupons_get_all_users() as $user) {
-        $count = wc_get_customer_order_count($user->ID);
-        if ($count >= intval($required)) {
-            $emails[] = $user->user_email;
+    if ($type === 'emails') {
+        $emails = array_filter(array_map('trim', explode(',', (string)($input['emails'] ?? ''))));
+        if (!$emails) {
+            throw new Exception(__('Enter at least one customer email address.', 'global-coupons-for-woocommerce'));
         }
+        foreach ($emails as $email) {
+            if (!is_email($email)) {
+                throw new Exception(__('One of the customer email addresses is invalid.', 'global-coupons-for-woocommerce'));
+            }
+        }
+        $rule['emails'] = array_values(array_unique(array_map('strtolower', $emails)));
     }
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => "Required number of orders: {$required}"
-    ));
+    return $rule;
 }
 
-function global_coupons_amount_of_orders($coupon_id, $required_amount)
+function global_coupons_set_rule($coupon, $rule)
 {
-    $emails = array();
-
-    foreach (global_coupons_get_all_users() as $user) {
-        $orders = wc_get_orders(array(
-            'customer_id' => $user->ID,
-            'status' => array('wc-processing', 'wc-completed'),
-            'limit' => -1
+    $old = global_coupons_rule($coupon);
+    if (!empty($old['legacy'])) {
+        $coupon->update_meta_data('_global_coupons_legacy_backup', array(
+            'description' => $coupon->get_description(),
+            'email_restrictions' => $coupon->get_email_restrictions('edit'),
+            'rule' => $old,
         ));
-
-        $total = 0;
-        foreach ($orders as $order) {
-            $total += floatval($order->get_total());
-        }
-
-        if ($total >= floatval($required_amount)) {
-            $emails[] = $user->user_email;
+        $coupon->set_email_restrictions(array());
+    } elseif ($old['type'] === 'undefined') {
+        $emails = $coupon->get_email_restrictions('edit');
+        if (count($emails) === 1 && preg_match('/^noone\d+@noone\.com$/i', reset($emails))) {
+            $coupon->set_email_restrictions(array());
         }
     }
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => "Total amount of orders: {$required_amount}"
-    ));
+    $coupon->update_meta_data('_global_coupons_rule', $rule);
 }
 
-function global_coupons_years_of_membership($coupon_id, $years)
+function global_coupons_save_rule($coupon, $rule)
 {
-    $emails = array();
-    $years = intval($years);
-    $today = new DateTime();
-
-    foreach (global_coupons_get_all_users() as $user) {
-        $registered = new DateTime($user->user_registered);
-        $difference = $registered->diff($today)->y;
-
-        if ($difference >= $years) {
-            $emails[] = $user->user_email;
-        }
-    }
-
-    update_post_meta($coupon_id, 'customer_email', $emails);
-
-    wp_update_post(array(
-        'ID' => $coupon_id,
-        'post_excerpt' => "Required years of membership: {$years}"
-    ));
+    global_coupons_set_rule($coupon, $rule);
+    $coupon->save();
+    // Reload: WC_Data::apply_changes recursively merges arrays, so a cleared
+    // email array can otherwise remain stale on the same in-memory object.
+    return new WC_Coupon($coupon->get_id());
 }
-
-?>

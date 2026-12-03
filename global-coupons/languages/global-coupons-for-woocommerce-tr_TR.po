@@ -1,0 +1,387 @@
+# Turkish translation
+msgid ""
+msgstr "Project-Id-Version: Global Coupons for WooCommerce 1.5.0\nReport-Msgid-Bugs-To: globalcoupons@mrebabi.com\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: tr_TR\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "%1$s: %2$s / %3$s"
+msgstr "%1$s: %2$s / %3$s"
+
+msgid "%1$s: %2$s – %3$s"
+msgstr "%1$s: %2$s – %3$s"
+
+msgid "Actions"
+msgstr "İşlemler"
+
+msgid "Add products to your cart first."
+msgstr "Önce sepetinize ürün ekleyin."
+
+msgid "After 3 orders: 10% off"
+msgstr "3 siparişten sonra %10 indirim"
+
+msgid "After 500 spent: 10% off"
+msgstr "500 harcamadan sonra %10 indirim"
+
+msgid "Applied"
+msgstr "Uygulandı"
+
+msgid "Apply coupon"
+msgstr "Kuponu uygula"
+
+msgid "Approved product reviews"
+msgstr "Onaylanmış ürün yorumları"
+
+msgid "Approved product reviews required"
+msgstr "Gerekli onaylanmış ürün yorumu"
+
+msgid "Available"
+msgstr "Kullanılabilir"
+
+msgid "Available between"
+msgstr "Geçerlilik aralığı"
+
+msgid "Button text color"
+msgstr "Düğme metin rengi"
+
+msgid "Card accent and button color"
+msgstr "Kart vurgu ve düğme rengi"
+
+msgid "Cart requirements not met"
+msgstr "Sepet koşulları sağlanmıyor"
+
+msgid "Choose a supported coupon rule."
+msgstr "Desteklenen bir kupon koşulu seçin."
+
+msgid "Choose a template, enter your discount and save the offer."
+msgstr "Bir şablon seçin, indirimi girin ve teklifi kaydedin."
+
+msgid "Code"
+msgstr "Kod"
+
+msgid "Completed/processing orders: %d"
+msgstr "Tamamlanan/işlenen siparişler: %d"
+
+msgid "Coupon"
+msgstr "Kupon"
+
+msgid "Coupon changes saved."
+msgstr "Kupon değişiklikleri kaydedildi."
+
+msgid "Coupon code"
+msgstr "Kupon kodu"
+
+msgid "Coupon code (GC_ is added automatically)"
+msgstr "Kupon kodu (GC_ otomatik eklenir)"
+
+msgid "Coupon editor"
+msgstr "Kupon düzenleyici"
+
+msgid "Coupon labels and colors"
+msgstr "Kupon metinleri ve renkleri"
+
+msgid "Coupon not found or access denied."
+msgstr "Kupon bulunamadı veya erişim reddedildi."
+
+msgid "Coupon reports"
+msgstr "Kupon raporları"
+
+msgid "Coupon type"
+msgstr "Kupon türü"
+
+msgid "Coupons"
+msgstr "Kuponlar"
+
+msgid "Create an offer, choose who qualifies, and let customers find it under My Account → Coupons."
+msgstr "Teklif oluşturun, kimlerin yararlanacağını seçin; müşteriler teklifi Hesabım → Kuponlar bölümünde bulsun."
+
+msgid "Create your first offer"
+msgstr "İlk teklifinizi oluşturun"
+
+msgid "Custom offer"
+msgstr "Özel teklif"
+
+msgid "Customer emails, separated by commas"
+msgstr "Virgülle ayrılmış müşteri e-postaları"
+
+msgid "Customer preview"
+msgstr "Müşteri önizlemesi"
+
+msgid "Customer requirement"
+msgstr "Müşteri koşulu"
+
+msgid "Customer-facing description"
+msgstr "Müşteriye gösterilen açıklama"
+
+msgid "Customers sign in and open My Account → Coupons. Selected-customer offers are hidden from everyone else."
+msgstr "Müşteriler giriş yapıp Hesabım → Kuponlar bölümünü açar. Belirli müşterilere özel teklifler diğer herkesten gizlenir."
+
+msgid "Date"
+msgstr "Tarih"
+
+msgid "Date range"
+msgstr "Tarih aralığı"
+
+msgid "Default labels restored."
+msgstr "Varsayılan metinler geri yüklendi."
+
+msgid "Discount"
+msgstr "İndirim"
+
+msgid "Discount amount"
+msgstr "İndirim miktarı"
+
+msgid "Discount type"
+msgstr "İndirim türü"
+
+msgid "Edit coupon"
+msgstr "Kuponu düzenle"
+
+msgid "Edit offer"
+msgstr "Teklifi düzenle"
+
+msgid "End date (inclusive)"
+msgstr "Bitiş tarihi (dahil)"
+
+msgid "Enter a coupon code of up to 200 characters."
+msgstr "En fazla 200 karakterlik kupon kodu girin."
+
+msgid "Enter a positive discount; percentage discounts cannot exceed 100."
+msgstr "Pozitif bir indirim girin; yüzdelik indirim 100'ü aşamaz."
+
+msgid "Enter a positive requirement; counts and years must be whole numbers."
+msgstr "Pozitif bir koşul değeri girin; adetler ve yıllar tam sayı olmalıdır."
+
+msgid "Enter at least one customer email address."
+msgstr "En az bir müşteri e-posta adresi girin."
+
+msgid "Enter valid dates with the end on or after the start."
+msgstr "Bitiş tarihi başlangıçtan önce olmayacak şekilde geçerli tarihler girin."
+
+msgid "Existing GC_ coupons retain their supported legacy rules until you edit them. Changing a rule does not erase usage history. Review and save unconfigured coupons before offering them to customers."
+msgstr "Mevcut GC_ kuponları düzenlenene kadar desteklenen eski koşullarını korur. Koşul değişikliği kullanım geçmişini silmez. Yapılandırılmamış kuponları müşterilere sunmadan önce inceleyip kaydedin."
+
+msgid "Expired"
+msgstr "Süresi doldu"
+
+msgid "First order"
+msgstr "İlk sipariş"
+
+msgid "First order: 10% off"
+msgstr "İlk siparişe %10 indirim"
+
+msgid "Fixed cart discount"
+msgstr "Sabit sepet indirimi"
+
+msgid "For your first order"
+msgstr "İlk siparişinize özel"
+
+msgid "Global Coupons"
+msgstr "Global Coupons"
+
+msgid "Global Coupons requires WooCommerce 6.2 or later to be installed and active."
+msgstr "Global Coupons için WooCommerce 6.2 veya üzeri kurulu ve etkin olmalıdır."
+
+msgid "Global coupons"
+msgstr "Global kuponlar"
+
+msgid "How it works"
+msgstr "Nasıl çalışır?"
+
+msgid "Invalid coupon date range."
+msgstr "Geçersiz kupon tarih aralığı."
+
+msgid "Just for you"
+msgstr "Size özel"
+
+msgid "Labels and colors"
+msgstr "Metinler ve renkler"
+
+msgid "Lifetime spend"
+msgstr "Toplam harcama"
+
+msgid "Lifetime spend required"
+msgstr "Gerekli toplam harcama"
+
+msgid "Manage coupons"
+msgstr "Kuponları yönet"
+
+msgid "Membership years"
+msgstr "Üyelik yılı"
+
+msgid "Minimum completed/processing orders"
+msgstr "En az tamamlanan/işlenen sipariş"
+
+msgid "Minimum lifetime spend"
+msgstr "En az toplam harcama"
+
+msgid "Move this coupon to the trash?"
+msgstr "Bu kupon çöpe taşınsın mı?"
+
+msgid "New coupon"
+msgstr "Yeni kupon"
+
+msgid "New offers are limited to one use per customer and cannot be combined. More WooCommerce restrictions can be edited using the native coupon editor."
+msgstr "Yeni teklifler müşteri başına bir kullanımla sınırlıdır ve birleştirilemez. Diğer WooCommerce kısıtları standart kupon düzenleyicisinden değiştirilebilir."
+
+msgid "No offers yet. Choose a template above to get started."
+msgstr "Henüz teklif yok. Başlamak için yukarıdan bir şablon seçin."
+
+msgid "No orders found."
+msgstr "Sipariş bulunamadı."
+
+msgid "No personal coupons yet. Check back soon."
+msgstr "Henüz size özel kupon yok. Daha sonra tekrar bakın."
+
+msgid "Not configured"
+msgstr "Yapılandırılmamış"
+
+msgid "Not yet available"
+msgstr "Henüz kullanılamıyor"
+
+msgid "One of the customer email addresses is invalid."
+msgstr "Müşteri e-posta adreslerinden biri geçersiz."
+
+msgid "Open My Account coupons"
+msgstr "Hesabım kuponlarını aç"
+
+msgid "Order"
+msgstr "Sipariş"
+
+msgid "Order rules count processing and completed orders. Lifetime spend deducts refunds on those orders. Review rules count approved product reviews linked to the account. Date ranges include the full end date in your store timezone."
+msgstr "Sipariş koşulları işlenen ve tamamlanan siparişleri sayar. Toplam harcamadan bu siparişlerin iadeleri düşülür. Yorum koşulları hesaba bağlı onaylanmış ürün yorumlarını sayar. Tarih aralıkları mağaza saat diliminde bitiş gününün tamamını kapsar."
+
+msgid "Orders"
+msgstr "Siparişler"
+
+msgid "Orders required"
+msgstr "Gerekli sipariş sayısı"
+
+msgid "Percentage"
+msgstr "Yüzde"
+
+msgid "Percentage discount"
+msgstr "Yüzdelik indirim"
+
+msgid "Personal coupons, ready in one form"
+msgstr "Tek formda kişiye özel kuponlar"
+
+msgid "Preview only. Cart availability is checked in the customer account."
+msgstr "Yalnızca önizleme. Sepette kullanılabilirlik müşteri hesabında kontrol edilir."
+
+msgid "Product reviews"
+msgstr "Ürün yorumları"
+
+msgid "Recent orders"
+msgstr "Son siparişler"
+
+msgid "Reports"
+msgstr "Raporlar"
+
+msgid "Required amount, count or years"
+msgstr "Gerekli tutar, adet veya yıl"
+
+msgid "Requirements"
+msgstr "Koşullar"
+
+msgid "Requirements are checked again when the coupon is used. Standard WooCommerce limits still apply."
+msgstr "Kupon kullanılırken koşullar tekrar kontrol edilir. Standart WooCommerce sınırları geçerlidir."
+
+msgid "Restore defaults"
+msgstr "Varsayılanları geri yükle"
+
+msgid "Rule"
+msgstr "Koşul"
+
+msgid "Save coupon and rule"
+msgstr "Kuponu ve koşulu kaydet"
+
+msgid "Selected customers"
+msgstr "Seçili müşteriler"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Showing 25 orders per page, including orders without global coupons. Discount totals include all coupons on the order."
+msgstr "Global kupon içermeyenler dahil sayfa başına 25 sipariş gösterilir. İndirim toplamları siparişteki tüm kuponları kapsar."
+
+msgid "Sign in to see your personal coupons."
+msgstr "Size özel kuponları görmek için giriş yapın."
+
+msgid "Sign in to use your personal coupons."
+msgstr "Size özel kuponları kullanmak için giriş yapın."
+
+msgid "Start date (store timezone)"
+msgstr "Başlangıç tarihi (mağaza saat dilimi)"
+
+msgid "Start with a campaign"
+msgstr "Bir kampanyayla başlayın"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Templates fill editable defaults. Amounts use your store currency."
+msgstr "Şablonlar düzenlenebilir varsayılanları doldurur. Tutarlar mağaza para birimindedir."
+
+msgid "The coupon request expired. Refresh the page and try again."
+msgstr "Kupon isteğinin süresi doldu. Sayfayı yenileyip tekrar deneyin."
+
+msgid "This coupon code already exists."
+msgstr "Bu kupon kodu zaten mevcut."
+
+msgid "This coupon has no supported rule. Ask the store owner to configure it."
+msgstr "Bu kuponun desteklenen bir koşulu yok. Mağaza sahibinden yapılandırmasını isteyin."
+
+msgid "This coupon is reserved for selected customers."
+msgstr "Bu kupon belirli müşterilere özeldir."
+
+msgid "This coupon is unavailable."
+msgstr "Bu kupon kullanılamıyor."
+
+msgid "This preview uses your account. Hidden and unconfigured offers are shown here for administrators only. Sign in as a test customer to check visibility and cart behavior."
+msgstr "Bu önizleme sizin hesabınızı kullanır. Gizli ve yapılandırılmamış teklifler burada yalnızca yöneticilere gösterilir. Görünürlüğü ve sepet davranışını kontrol etmek için test müşterisi olarak giriş yapın."
+
+msgid "Total"
+msgstr "Toplam"
+
+msgid "Trash"
+msgstr "Çöpe taşı"
+
+msgid "Unknown coupon action."
+msgstr "Bilinmeyen kupon işlemi."
+
+msgid "Unsupported coupon rule."
+msgstr "Desteklenmeyen kupon koşulu."
+
+msgid "Usage counts come from WooCommerce. Eligibility is checked per customer when an offer is viewed or used; no store-wide customer scan runs here."
+msgstr "Kullanım sayıları WooCommerce'den alınır. Uygunluk, teklif görüntülendiğinde veya kullanıldığında müşteri bazında kontrol edilir; tüm müşteriler taranmaz."
+
+msgid "Usage limit reached"
+msgstr "Kullanım sınırına ulaşıldı"
+
+msgid "Used"
+msgstr "Kullanıldı"
+
+msgid "Uses"
+msgstr "Kullanım"
+
+msgid "WooCommerce settings"
+msgstr "WooCommerce ayarları"
+
+msgid "Years of membership"
+msgstr "Üyelik yılı"
+
+msgid "Years of membership required"
+msgstr "Gerekli üyelik yılı"
+
+msgid "You cannot manage these coupons."
+msgstr "Bu kuponları yönetme yetkiniz yok."
+
+msgid "You cannot remove this coupon."
+msgstr "Bu kuponu kaldırma yetkiniz yok."
+
+msgid "Your global coupons"
+msgstr "Global kuponlarınız"
+
+msgid "Your progress"
+msgstr "İlerlemeniz"
+
+msgid "off"
+msgstr "indirim"
